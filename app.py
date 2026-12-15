@@ -1,3 +1,4 @@
+
 import re
 from urllib.parse import quote_plus
 import pandas as pd
@@ -12,7 +13,6 @@ st.caption(
     "Free score consensus: PredictZ, Forebet, WinDrawWin & Vitibet (No Odds)"
 )
 
-# Initialize session state
 if "matches" not in st.session_state:
     st.session_state.matches = []
 
@@ -24,6 +24,7 @@ if "weights" not in st.session_state:
         "Vitibet": 1.0,
         "Other": 1.0,
     }
+
 
 def get_punters_pick(home_goals, away_goals):
     diff = round(home_goals) - round(away_goals)
@@ -42,15 +43,18 @@ def get_punters_pick(home_goals, away_goals):
     else:
         return "Away: Win by 3+"
 
+
 def parse_single_score(text):
     match = re.search(r"\b(\d+)\s*[-:]\s*(\d+)\b", str(text))
     if match:
         return (int(match.group(1)), int(match.group(2)))
     return None
 
+
 def parse_all_scores(raw_text):
     pairs = re.findall(r"\b(\d+)\s*[-:]\s*(\d+)\b", str(raw_text))
     return [(int(h), int(a)) for h, a in pairs]
+
 
 def calculate_weighted_consensus(weighted_scores):
     total_weight = sum(w for _, _, _, w in weighted_scores)
@@ -74,7 +78,7 @@ def calculate_weighted_consensus(weighted_scores):
         "confidence": confidence,
     }
 
-# --- TABS ---
+
 tab1, tab2, tab3, tab4 = st.tabs([
     "➕ Add Match",
     "📋 Pick Sheet",
@@ -82,7 +86,6 @@ tab1, tab2, tab3, tab4 = st.tabs([
     "⚖️ Site Weights",
 ])
 
-# TAB 1: SINGLE MATCH WITH WORKING NATIVE LINK BUTTONS
 with tab1:
     st.subheader("Enter Fixture & Predictions")
 
@@ -101,22 +104,22 @@ with tab1:
 
         b1.link_button(
             "PredictZ",
-            f"https://google.com{q_pz}",
+            f"https://google.com/search?q={q_pz}",
             use_container_width=True,
         )
         b2.link_button(
             "Forebet",
-            f"https://google.com{q_fb}",
+            f"https://google.com/search?q={q_fb}",
             use_container_width=True,
         )
         b3.link_button(
             "WinDrawWin",
-            f"https://google.com{q_wdw}",
+            f"https://google.com/search?q={q_wdw}",
             use_container_width=True,
         )
         b4.link_button(
             "Vitibet",
-            f"https://google.com{q_vb}",
+            f"https://google.com/search?q={q_vb}",
             use_container_width=True,
         )
 
@@ -198,7 +201,6 @@ with tab1:
                         f"Saved **{home_team.upper()} vs {away_team.upper()}** ➡️ **{res['best_pick']}**"
                     )
 
-# TAB 2: PICK SHEET & EXPORT
 with tab2:
     st.subheader("Your Hollywoodbets Pick Sheet")
     if st.session_state.matches:
@@ -227,7 +229,6 @@ with tab2:
     else:
         st.info("Your pick sheet is empty. Add matches in Tab 1 or Tab 3.")
 
-# TAB 3: BULK PASTE
 with tab3:
     st.subheader("Bulk Paste Fixtures & Scores")
     st.caption(
@@ -276,13 +277,19 @@ with tab3:
         if added:
             st.success(f"Added {added} matches! Open the Pick Sheet tab.")
 
-# TAB 4: CUSTOM SITE WEIGHTS
 with tab4:
     st.subheader("Adjust Tipster Trust Weights")
     st.caption(
         "Give higher weight (e.g. 2.0) to sites that perform best for you."
     )
 
-    for site in st.session_state.weights:
+        for site in st.session_state.weights:
         st.session_state.weights[site] = st.slider(
+            f"{site} Weight",
+            min_value=0.5,
+            max_value=3.0,
+            value=float(st.session_state.weights[site]),
+            step=0.5,
+        )
+    st.success("Weights update automatically!")
 
