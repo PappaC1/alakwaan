@@ -283,8 +283,8 @@ with tab4:
         "Give higher weight (e.g. 2.0) to sites that perform best for you."
     )
 
-        for site in st.session_state.weights:
-        st.session_state.weights[site] = st.slider(
+for site in st.session_state.weights:
+    st.session_state.weights[site] = st.slider(
             f"{site} Weight",
             min_value=0.5,
             max_value=3.0,
