@@ -9,7 +9,7 @@ st.set_page_config(
 
 st.title("⚽ Punters' Challenge Consensus")
 st.caption(
-    "Weighted score consensus for Hollywoodbets Soccer Challenge (No Odds)"
+    "Free score consensus: PredictZ, Forebet, WinDrawWin & Vitibet (No Odds)"
 )
 
 # Initialize session state
@@ -19,12 +19,11 @@ if "matches" not in st.session_state:
 if "weights" not in st.session_state:
     st.session_state.weights = {
         "PredictZ": 1.5,
-        "ScoreGPT": 1.5,
-        "NerdyTips": 1.2,
-        "StakeGains": 1.0,
+        "Forebet": 1.5,
+        "WinDrawWin": 1.2,
+        "Vitibet": 1.0,
         "Other": 1.0,
     }
-
 
 def get_punters_pick(home_goals, away_goals):
     diff = round(home_goals) - round(away_goals)
@@ -43,26 +42,21 @@ def get_punters_pick(home_goals, away_goals):
     else:
         return "Away: Win by 3+"
 
-
 def parse_single_score(text):
     match = re.search(r"\b(\d+)\s*[-:]\s*(\d+)\b", str(text))
     if match:
         return (int(match.group(1)), int(match.group(2)))
     return None
 
-
 def parse_all_scores(raw_text):
     pairs = re.findall(r"\b(\d+)\s*[-:]\s*(\d+)\b", str(raw_text))
     return [(int(h), int(a)) for h, a in pairs]
 
-
 def calculate_weighted_consensus(weighted_scores):
-    """weighted_scores = list of tuples: (source_name, home_goals, away_goals, weight)"""
     total_weight = sum(w for _, _, _, w in weighted_scores)
     w_home = sum(h * w for _, h, _, w in weighted_scores) / total_weight
     w_away = sum(a * w for _, _, a, w in weighted_scores) / total_weight
 
-    # Weighted vote per Punters' Challenge margin bucket
     bucket_weights = {}
     for _, h, a, w in weighted_scores:
         pick = get_punters_pick(h, a)
@@ -80,7 +74,6 @@ def calculate_weighted_consensus(weighted_scores):
         "confidence": confidence,
     }
 
-
 # --- TABS ---
 tab1, tab2, tab3, tab4 = st.tabs([
     "➕ Add Match",
@@ -89,7 +82,7 @@ tab1, tab2, tab3, tab4 = st.tabs([
     "⚖️ Site Weights",
 ])
 
-# TAB 1: SINGLE MATCH WITH 1-TAP SEARCH LINKS
+# TAB 1: SINGLE MATCH WITH WORKING NATIVE LINK BUTTONS
 with tab1:
     st.subheader("Enter Fixture & Predictions")
 
@@ -97,15 +90,34 @@ with tab1:
     home_team = col1.text_input("Home Team", placeholder="e.g. CHIEFS")
     away_team = col2.text_input("Away Team", placeholder="e.g. TS GALAXY FC")
 
-    # Quick lookup buttons so you don't have to type team names into Google on mobile
     if home_team and away_team:
-        query = quote_plus(f"{home_team} vs {away_team} prediction")
-        st.markdown(
-            f"🔎 **Quick Mobile Lookup:** "
-            f"[PredictZ](https://google.com+{query}) • "
-            f"[ScoreGPT](https://google.com+{query}) • "
-            f"[NerdyTips](https://google.com+{query}) • "
-            f"[StakeGains](https://google.com+{query})"
+        st.caption("🔎 Tap a button to search that exact match:")
+        b1, b2, b3, b4 = st.columns(4)
+
+        q_pz = quote_plus(f"site:predictz.com {home_team} vs {away_team}")
+        q_fb = quote_plus(f"site:forebet.com {home_team} {away_team} prediction")
+        q_wdw = quote_plus(f"site:windrawwin.com {home_team} v {away_team}")
+        q_vb = quote_plus(f"site:vitibet.com {home_team} {away_team}")
+
+        b1.link_button(
+            "PredictZ",
+            f"https://google.com{q_pz}",
+            use_container_width=True,
+        )
+        b2.link_button(
+            "Forebet",
+            f"https://google.com{q_fb}",
+            use_container_width=True,
+        )
+        b3.link_button(
+            "WinDrawWin",
+            f"https://google.com{q_wdw}",
+            use_container_width=True,
+        )
+        b4.link_button(
+            "Vitibet",
+            f"https://google.com{q_vb}",
+            use_container_width=True,
         )
 
     with st.form("match_form", clear_on_submit=True):
@@ -115,23 +127,23 @@ with tab1:
             f"PredictZ (x{st.session_state.weights['PredictZ']})",
             placeholder="2-0",
         )
-        sg_score = s2.text_input(
-            f"ScoreGPT (x{st.session_state.weights['ScoreGPT']})",
+        fb_score = s2.text_input(
+            f"Forebet (x{st.session_state.weights['Forebet']})",
             placeholder="1-0",
         )
 
         s3, s4 = st.columns(2)
-        nt_score = s3.text_input(
-            f"NerdyTips (x{st.session_state.weights['NerdyTips']})",
+        wdw_score = s3.text_input(
+            f"WinDrawWin (x{st.session_state.weights['WinDrawWin']})",
             placeholder="2-1",
         )
-        st_score = s4.text_input(
-            f"StakeGains (x{st.session_state.weights['StakeGains']})",
+        vb_score = s4.text_input(
+            f"Vitibet (x{st.session_state.weights['Vitibet']})",
             placeholder="1-1",
         )
 
         extra_scores = st.text_input(
-            f"Extra Sites (x{st.session_state.weights['Other']} each, comma separated)",
+            f"Extra Free Sites (x{st.session_state.weights['Other']} each, comma separated)",
             placeholder="e.g. 2-0, 3-1",
         )
 
@@ -146,9 +158,9 @@ with tab1:
                 entries = []
                 for name, raw in [
                     ("PredictZ", p_score),
-                    ("ScoreGPT", sg_score),
-                    ("NerdyTips", nt_score),
-                    ("StakeGains", st_score),
+                    ("Forebet", fb_score),
+                    ("WinDrawWin", wdw_score),
+                    ("Vitibet", vb_score),
                 ]:
                     parsed = parse_single_score(raw)
                     if parsed:
@@ -273,10 +285,4 @@ with tab4:
 
     for site in st.session_state.weights:
         st.session_state.weights[site] = st.slider(
-            f"{site} Weight",
-            min_value=0.5,
-            max_value=3.0,
-            value=float(st.session_state.weights[site]),
-            step=0.5,
-        )
-st.success("Weights update automatically!")
+
